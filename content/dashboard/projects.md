@@ -7,22 +7,92 @@ weight: 4
 Ogni progetto in corso richiede un luogo nel quale annotare idee, progetti, proposte e riflessioni. Chiunque prenda parte al processo di sviluppo di un progetto del reparto con qualcosa da dire è il benvenuto!
 <!--more-->
 
-# UC1: alimentazione
-Studiare la nuova architettura della scatola così da progettare al meglio le varie alimentazioni:
- - Dimensionare batterie per Unità centrale con ESP32 e sensori
- - Dimensionare batterie per Unità secondaria con Raspberry Pi per salvataggio dati
- - Dimensionare batterie per Servomotore, così da capirne anche meglio il posizionamento
+---
+# SV1: Controllo di volo
+## 1. Obiettivo e Stato Attuale del Progetto
+Il sistema **MothESPiC32** è il nodo di acquisizione telemetrica basato su **ESP32** (framework **ESP-IDF / FreeRTOS** in C puro, ambiente PlatformIO). L'obiettivo è acquisire in tempo reale i dati dai sensori di bordo e trasmetterli via Wi-Fi/UDP a un **Raspberry Pi 4**.
+
+* **Stato attuale:** Integrazione multisensore completata e funzionante su architettura dual-core (`core/src/main3.c`).
+  * **Ultrasuoni (AJ-SR04M):** Operativo tramite periferica RMT e Ring Buffer FreeRTOS.
+  * **IMU (BNO08x):** Migrato da BNO055 a **BNO08x** (protocollo SHTP/SH-2 su driver `driver/i2c_master.h`). Implementato watchdog software (500 ms) e routine di auto-ripristino bus I2C + sensore (`bno08x_recover_bus_and_setup`) per gestire instabilità fisiche (breadboard) e reset spontanei.
+  * **GPS (NEO-6M):** Operativo su UART2 con parser NMEA (`$GPRMC`/`$GNRMC`, `$GPGGA`/`$GNGGA`) e verifica checksum.
+  * **Prossimo step:** Ottimizzazione fisica del cablaggio I2C (rimozione breadboard / aggiunta pull-up esterni) e integrazione dello stack Wi-Fi + trasmissione pacchetti **UDP** verso il Raspberry Pi 4 sul Core 0.
+## 2. Configurazione Hardware e Pinout (ESP32)
+> **Nota sulla massa e alimentazione:** Tutti i riferimenti di massa (`GND`) di ESP32, IMU, Ultrasuoni e GPS devono essere in comune.
+
+| Periferica / Sensore | Pin Modulo | Pin ESP32 | Interfaccia / Parametri | Note Tecniche |
+| :--- | :--- | :--- | :--- | :--- |
+| **IMU (BNO08x)** | `VIN / VCC` | **3.3V** | Alimentazione | Evitare cali di tensione che causano reset SHTP |
+| | `GND` | **GND** | Massa comune | — |
+| | `SDA` | **GPIO 21** | `I2C_NUM_0` (50 kHz) | Consigliati pull-up esterni $2.2\text{--}4.7\text{ k}\Omega$ a $3.3\text{ V}$ |
+| | `SCL` | **GPIO 22** | `I2C_NUM_0` (50 kHz) | Clock stretching max ESP32: $13107\ \mu\text{s}$ (`BNO08X_SCL_WAIT_US`) |
+| | `DI / SA0` | **GND** / **3.3V** | Indirizzo I2C | `0x4A` (GND, default) o `0x4B` (VDD, rilevato automaticamente) |
+| | `INT` / `RST` | `GPIO_NUM_NC` | Opzionali | Attualmente non collegati (polling SHTP a $100\text{ Hz}$) |
+| **Ultrasuoni (AJ-SR04M)** | `VCC` | **5V (VIN)** / **3.3V** | Alimentazione | Se alimentato a $5\text{ V}$, usare partitore di tensione su `ECHO` ($5\text{ V} \rightarrow 3.3\text{ V}$) |
+| | `GND` | **GND** | Massa comune | — |
+| | `TRIG (RX)` | **GPIO 5** | GPIO Output | Impulso di trigger da $12\ \mu\text{s}$ |
+| | `ECHO (TX)` | **GPIO 18** | Periferica **RMT RX** | Risoluzione $1\text{ MHz}$ ($1\ \mu\text{s}/\text{tick}$) |
+| **GPS (NEO-6M)** | `VCC` | **3.3V** / **5V** | Alimentazione | Verificare regolatore onboard del modulo |
+| | `GND` | **GND** | Massa comune | — |
+| | `TX` | **GPIO 16** (`RX2`) | `UART_NUM_2` (9600 bps) | **Incrociato:** TX del GPS collegato a RX2 dell'ESP32 |
+| | `RX` | **GPIO 17** (`TX2`) | `UART_NUM_2` (9600 bps) | **Incrociato:** RX del GPS collegato a TX2 dell'ESP32 |
+
+## 3. Architettura Software (Dual-Core FreeRTOS)
+Il firmware sfrutta entrambi i core dell'ESP32 per separare l'acquisizione ad alta frequenza (real-time) dalla gestione seriale/rete, sincronizzando i dati tramite una struttura globale protetta da **Mutex**.
+
+```text
++-----------------------------------------------------------------------------------+
+|                                    ESP32 (ESP-IDF)                                |
+|                                                                                   |
+|  +-----------------------------------+     +-----------------------------------+  |
+|  |              CORE 1               |     |              CORE 0               |  |
+|  |   task_us_imu_core1 (100 Hz)      |     |      task_gps_core0 (Event)       |  |
+|  |                                   |     |                                   |  |
+|  |  - SHTP/SH-2 I2C (BNO08x)         |     |  - UART2 RX (GPS NEO-6M)          |  |
+|  |    * Rotation Vector -> Eulero    |     |  - Parser NMEA (RMC + GGA)        |  |
+|  |    * Accelerometro (X, Y, Z)      |     |  - Log telemetria combinata       |  |
+|  |    * Watchdog 500ms & Recovery    |     |  - [Futuro] Stack Wi-Fi & UDP TX  |  |
+|  |                                   |     |                                   |  |
+|  |  - RingBuf Read (Non-bloccante)   |     +-----------------+-----------------+  |
+|  |    ^                              |                       |                    |
+|  +----|------------------------------+                       |                    |
+|       |                                                      v                    |
+|  [RingBuffer NOSPLIT] <---+                 +----------------------------------+  |
+|       ^                   |                 |   shared_data (telemetry_data_t) |  |
+|       |                   |                 |   Protetta da Mutex (data_mutex) |  |
+|  [acquisition_task] <-- [ISR RMT RX]        +----------------------------------+  |
++-----------------------------------------------------------------------------------+
+```
+### 3.1 Ripartizione dei Task e Sincronizzazione
+* **Struttura Dati Condivisa (`telemetry_data_t shared_data`):** Contiene distanza ultrasuoni (`dist_mm`, `us_valid`), assetto IMU (`heading`, `roll`, `pitch`, `imu_valid`), accelerazioni (`accel_x`, `accel_y`, `accel_z`, `accel_valid`) e dati GPS (`gps_data_t`).
+* **Mutua Esclusione (`data_mutex`):** Ogni lettura/scrittura su `shared_data` avviene tramite `xSemaphoreTake` con timeout breve ($5\text{--}10\text{ ms}$) per prevenire data race e deadlock tra i core.
+### 3.2 Dettaglio Moduli Firmware
+1. **Modulo Ultrasuoni (`us_acquisition.c` / `us_acquisition.h`):**
+   * **Modello Produttore-Consumatore:** La periferica hardware RMT cattura l'impulso `ECHO` su GPIO 18 e scatena l'ISR `rmt_rx_done_callback`.
+   * Il task interno `acquisition_task` calcola la durata del segnale alto ($\text{distanza in mm} = \frac{t_{\text{echo}} \cdot 0.343}{2}$) e inserisce la struct `us_sample_t` in un **Ring Buffer FreeRTOS (`RINGBUF_TYPE_NOSPLIT`)**. Se il buffer è pieno, i nuovi campioni vengono scartati incrementando il contatore `us_acquisition_dropped()`.
+2. **Task Core 1 — Acquisizione Real-Time (`task_us_imu_core1`, Stack: 6144 B, Priorità: 5):**
+   * Temporizzato rigorosamente a **$100\text{ Hz}$ ($10\text{ ms}$)** tramite `vTaskDelayUntil` per svuotare continuamente la coda SHTP del BNO08x senza overflow.
+   * **Protocollo SHTP / SH-2:** Legge pacchetti sul canale `SHTP_CH_INPUT_NORMAL` (`0x03`), decodifica i report `0x05` (Rotation Vector in formato Q14 $\rightarrow$ conversione Quaternione-Eulero con Heading normalizzato in $[0^\circ, 360^\circ)$) e `0x01` (Accelerometro in formato Q8 $\rightarrow \text{m/s}^2$).
+   * **Resilienza e Fault Recovery:**
+     * Se non arrivano pacchetti validi per $>500\text{ ms}$ o viene intercettato un reset spontaneo (`SHTP_CH_EXECUTABLE`), invalida subito i flag `imu_valid` e `accel_valid` evitando di propagare dati congelati.
+     * Dopo $>2\text{ s}$ di blocco o $5$ errori I2C consecutivi, esegue `bno08x_recover_bus_and_setup()` ogni $3\text{ s}$: dealloca bus/device I2C, esegue 9 impulsi di clock su SCL per sbloccare eventuali linee SDA tenute basse (`i2c_bus_recovery`) e reinizializza il sensore.
+   * Legge il Ring Buffer ultrasuoni con timeout $0$ (non bloccante) per non alterare la cadenza a $100\text{ Hz}$ dell'IMU.
+3. **Task Core 0 — GPS e Comunicazione (`task_gps_core0`, Stack: 6144 B, Priorità: 5):**
+   * Legge i byte da `UART_NUM_2` con timeout di $50\text{ ms}$ e ricostruisce le sentenze NMEA verificando il checksum XOR (`nmea_check_checksum`).
+   * Estrae posizione, velocità ($\text{km/h}$), data/ora UTC da `$GPRMC`/`$GNRMC` e numero satelliti, qualità del fix e altitudine da `$GPGGA`/`$GNGGA`.
+   * Ad ogni ricezione RMC ($1\text{ Hz}$), aggiorna `shared_data.gps`, acquisisce uno snapshot atomico dell'intera telemetria e produce il log seriale. *Nota: su Core 0 girerà nativamente anche lo stack Wi-Fi/UDP di ESP-IDF.*
+## 4. Struttura File e Configurazione Build (`core/`)
+In ESP-IDF può esistere una sola funzione `app_main()`. Il file `core/src/CMakeLists.txt` deve registrare esplicitamente solo i sorgenti attivi escludendo i file di backup/test (`main.c`, `main2.c`, `bno055.c`):
+
+```cmake
+idf_component_register(
+    SRCS "main3.c" "us_acquisition.c"
+    INCLUDE_DIRS "."
+)
+```
 
 ---
-
-# UC2: ESP32 e sensori IMU, GPS, ultrasuoni
-L'obiettivo del gruppo di lavoro è studiare la connessione di tutti i vari sensori al micorcontrollore, che poi sarà connesso al Raspberry che si occuperà solo del salvataggio dei dati su un file così da poterli analizzare. 
-I sensori verranno connessi al microcontrollore mediante due protocolli: I2C per Adc e Uart per GPS e IMU.
-L'ideale per la comunicazione per l'IMU sarebbe l'utilizzo di I2C, ma al momento è di difficile implementazione. Si lascia comunque una sezione per approfondire la questione
-
-
-
-## I2C (e IMU nello specifico)
+## DEPRECATED - I2C (e IMU nello specifico) 
 
 ### Generalità
 - I2C è un protocollo seriale, multi-master, multi-slave, che richiede due linee dati:
@@ -121,7 +191,3 @@ Effettuati i primi test con la comunicazione MQTT.
 MQTT non sembra promettente per questa applicazione, il tempo tra i messaggi è lungo e alcuni si perdono.  
 Necessario valutare e approfondire le alternative a MQTT  
 
----
-
-# SV1: Controllo di volo
-L'obiettivo del gruppo di lavoro è sviluppare un sistema di controllo di volo elettronico, basato su sensori ad ultrasuoni per misurare l'altezza dall'acqua e sulla sensor fusion con l'IMU per capire lo stato della barca e lo sbandamento di quest'ultima. Va studiata, prima di cominicare a scrivere qualcosa, la struttura di quest'ultimo e il funzionamento, nonchè tutto ciò che poi servirà per avere dei dati sufficientemente attendibili e coerenti, come frequenze, filtri, sistemi relativi di posizioni, della scatola rispetto a quelli della barca.
