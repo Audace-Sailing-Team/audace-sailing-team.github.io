@@ -54,7 +54,7 @@ I filoni principali di lavoro sono:
 
 - [ ] Adafruit Ultimate GPS
 	- [x] Creare modulo software <br> In teoria dovrebbe andare uguale con NMEAGPSInterface (è un gps nmea)
-	- [] Testare
+	- [ ] Testare
 		- [x] Funzionamento
 		- [ ] Tempo cold start (avvio con presa satelliti)
 		- [ ] Velocità di campionamento
@@ -89,7 +89,7 @@ I filoni principali di lavoro sono:
 - [ ] Elementi:
 	- [ ] Modulo Raw
 	- [x] Filtro: Kalman Esteso (Sbuez programmo')
-	- [ ] Algortmo di Controllo (PI)
+	- [ ] Algortmo di Controllo (PI)
 	- [ ] Attuatore
 
 ## Other - Secondo Piano
