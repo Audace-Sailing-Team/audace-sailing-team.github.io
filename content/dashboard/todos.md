@@ -8,20 +8,20 @@ date: 2026-03-19
 
 ## Hardware
 
-- [ ] Creazione scatola
-	- [ ] Modellazione
-		- [ ] Dimensionamento batteria per ESP32
-   		- [ ] Test servo 
-			- [ ] Dimensionamento batteria
-			- [ ] Surruscaldamento
-			- [ ] Risposta
-  	    - [ ] Creazione guscio
-  		- [ ] Impermeabilizzazione
-    - [ ] PCB
-  	    - [ ] Test PCB Hat RasPi quando arriva
-  	    - [ ] Corso con il racing
-  	  	    - [ ] Cominciare a capire come si usa Altium e come progettare PCB
-  	        - [ ] Progettare la nostra prima PCB con circuito integrato
+- [ ] Creazione scatola<br>
+	- [ ] Modellazione<br>
+		- [ ] Dimensionamento batteria per ESP32<br>
+   		- [ ] Test servo<br>
+			- [ ] Dimensionamento batteria<br>
+			- [ ] Surruscaldamento<br>
+			- [ ] Risposta<br>
+  	    - [ ] Creazione guscio<br>
+  		- [ ] Impermeabilizzazione<br>
+    - [ ] PCB<br>
+  	    - [ ] Test PCB Hat RasPi quando arriva<br>
+  	    - [ ] Corso con il racing<br>
+  	  	    - [ ] Cominciare a capire come si usa Altium e come progettare PCB<br>
+  	        - [ ] Progettare la nostra prima PCB con circuito integrato<br>
 ---
 
 ## Software

@@ -4,8 +4,9 @@ date: 2026-03-19
 weight: 4
 ---
 
-Ogni progetto in corso richiede un luogo nel quale annotare idee, progetti, proposte e riflessioni. Chiunque prenda parte al processo di sviluppo di un progetto del reparto con qualcosa da dire è il benvenuto!
-<!--more-->
+Ogni progetto in corso richiede un luogo nel quale annotare idee, progetti, proposte e riflessioni.
+
+Chiunque prenda parte al processo di sviluppo di un progetto del reparto con qualcosa da dire è il benvenuto!
 
 ---
 # SV1: Controllo di volo

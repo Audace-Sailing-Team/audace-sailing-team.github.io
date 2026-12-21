@@ -6,9 +6,6 @@ weight: 4
 
 La pagina contiene inventario del reparto di Sensoristica di Audace Sailing Team.  
 
-<!--more-->
-
-
 ## Sensori 
 ### IMU
 | Prodotto | Quantità | Note                    | Sito |

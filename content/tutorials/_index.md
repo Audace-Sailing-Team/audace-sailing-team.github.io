@@ -8,10 +8,7 @@ Per comprendere le dinamiche del progetto e adoperare al meglio gli
 strumenti utilizzati, è utile consultare l'elenco di **Risorse** del
 progetto. Si tratta di un insieme di collegamenti a siti,
 documentazioni e guide *in-house* essenziali per le varie componenti
-del progetto. 
-
-
-<!--more-->
+del progetto.
 
 # Guide e tutorial
 Nella barra laterale sono presenti alcuni tutorial e guide *in-house*
