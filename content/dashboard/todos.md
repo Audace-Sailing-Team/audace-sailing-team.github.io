@@ -88,7 +88,7 @@ I filoni principali di lavoro sono:
 - [x] Scelta linguaggio -> C
 - [ ] Elementi:
 	- [ ] Modulo Raw
-	- [x] Filtro: Kalman Esteso (Sbuez programmo')
+	- [x] Filtro: Kalman Esteso (Sbuelz programmo')
 	- [ ] Algortmo di Controllo (PI)
 	- [ ] Attuatore
 
