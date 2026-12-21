@@ -14,7 +14,7 @@ Ogni progetto in corso richiede un luogo nel quale annotare idee, progetti, prop
 
 Il sistema **MothESPiC32** è il nodo di acquisizione telemetrica basato su **ESP32** (framework **ESP-IDF / FreeRTOS** in C puro, ambiente PlatformIO). L'obiettivo è acquisire in tempo reale i dati dai sensori di bordo e trasmetterli via Wi-Fi/UDP a un **Raspberry Pi 4**.
 
-* **Stato attuale:** Integrazione multisensore completata e funzionante su architettura dual-core (`core/src/main3.c`).
+* **Stato attuale:** Integrazione multisensore completata e funzionante su architettura dual-core (`core/src/main.c`).
   * **Ultrasuoni (AJ-SR04M):** Operativo tramite periferica RMT e Ring Buffer FreeRTOS.
   * **IMU (BNO08x):** Migrato da BNO055 a **BNO08x** (protocollo SHTP/SH-2 su driver `driver/i2c_master.h`). Implementato watchdog software (500 ms) e routine di auto-ripristino bus I2C + sensore (`bno08x_recover_bus_and_setup`) per gestire instabilità fisiche (breadboard) e reset spontanei.
   * **GPS (NEO-6M):** Operativo su UART2 con parser NMEA (`$GPRMC`/`$GNRMC`, `$GPGGA`/`$GNGGA`) e verifica checksum.
@@ -97,7 +97,7 @@ In ESP-IDF può esistere una sola funzione `app_main()`. Il file `core/src/CMake
 
 ```cmake
 idf_component_register(
-    SRCS "main3.c" "us_acquisition.c"
+    SRCS "main.c" "us_acquisition.c"
     INCLUDE_DIRS "."
 )
 ```
