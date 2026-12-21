@@ -11,7 +11,7 @@ date: 2026-03-19
 - [ ] Creazione scatola
 	- [ ] Modellazione
 		- [ ] Dimensionamento batteria per ESP32
-   		- [ ] Test servo 
+   		- [ ] Test servo
 			- [ ] Dimensionamento batteria
 			- [ ] Surruscaldamento
 			- [ ] Risposta
@@ -89,7 +89,7 @@ I filoni principali di lavoro sono:
 - [ ] Elementi:
 	- [ ] Modulo Raw
 	- [x] Filtro: Kalman Esteso (Sbuez programmo')
-	- [ ] PI
+	- [ ] Algortmo di Controllo (PI)
 	- [ ] Attuatore
 
 ## Other - Secondo Piano

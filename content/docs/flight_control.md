@@ -1,6 +1,6 @@
 ---
 title: 'Sistema di volo'
-date: 2024-11-28
+date: 2026-11-28
 weight: 3
 ---
 
@@ -35,7 +35,7 @@ Questo studio, sviluppato per i catamarani volanti AC45, analizza i problemi fon
 2. **Ritardo dei servomotori:** i componenti meccatronici hanno un piccolo ritardo intrinseco; se il sistema corregge in ritardo, rischia di innescare oscillazioni divergenti.
 3. **Accoppiamento tra quota e sbandamento:** in barca a vela la spinta laterale del vento fa inclinare lo scafo; sbandamento e altezza di volo si influenzano a vicenda e non possono essere gestiti come problemi separati.
 
-Prendendo spunto da questa ricerca, nella cartella `src/flight_system` abbiamo sviluppato e testato due modelli di simulazione via software.
+Prendendo spunto da questa ricerca, nella repository [flight-simulator](https://github.com/Audace-Sailing-Team/flight-simulator.git) abbiamo sviluppato e testato due modelli di simulazione via software.
 
 ---
 
